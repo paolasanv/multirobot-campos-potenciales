@@ -23,9 +23,23 @@ class Vision:
       y el protegido (ID 1).
     - Representación gráfica del vector entre el defensor (ID 3)
       y el punto medio del vector atacante -> protegido.
+    - Representación gráfica de los radios de repulsión:
+        * dinámico (naranja): alrededor del protegido (ID 1) y del
+          atacante (ID 2), que son los robots a los que el defensor repele.
+        * fijo (azul): alrededor del defensor (ID 3), que es el robot
+          al que el atacante repele.
     """
 
-    def __init__(self):
+    def __init__(self, radio_dinamico=None, radio_fijo=None):
+
+        # Función que recibe la distancia atacante-protegido (m) y devuelve
+        # el radio de repulsión dinámico del defensor (m).
+        # Si es None, no se dibuja el radio dinámico.
+        self.radio_dinamico = radio_dinamico
+
+        # Radio de repulsión fijo del atacante sobre el defensor (m).
+        # Si es None, no se dibuja el radio fijo.
+        self.radio_fijo = radio_fijo
 
         # ==================================================
         # CÁMARA
@@ -452,6 +466,9 @@ class Vision:
                         )
                     }
 
+                # Dibujar los radios de repulsión (dinámico y fijo)
+                self.dibujar_radios_repulsion(frame, poses, poses_camara)
+
         # ==================================================
         # VECTORES: ATACANTE -> PROTEGIDO
         # Y DEFENSOR -> PUNTO MEDIO
@@ -576,6 +593,90 @@ class Vision:
                 5,               # grosor de la línea
                 tipLength=0.08
             )
+
+    # ==================================================
+    # RADIOS DE REPULSIÓN
+    # ==================================================
+
+    def _dibujar_circunferencia(self, frame, poses_camara, mid, radio, color, etiqueta):
+        """
+        Dibuja una circunferencia de radio `radio` (metros) centrada en
+        el marcador `mid`, definida en el plano XY del marcador y
+        proyectada a la imagen, por lo que respeta la perspectiva.
+        """
+
+        # Pose del marcador respecto a la cámara.
+        rvec, tvec = poses_camara[mid]
+
+        # Puntos de la circunferencia en el plano del marcador (Z = 0).
+        angulos = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+        circulo = np.stack(
+            [radio * np.cos(angulos),
+             radio * np.sin(angulos),
+             np.zeros_like(angulos)],
+            axis=1
+        ).astype(np.float32)
+
+        # Proyección de los puntos 3D a la imagen.
+        puntos, _ = cv.projectPoints(
+            circulo, rvec, tvec, self.camera_matrix, self.dist_coeffs)
+        puntos = puntos.reshape(-1, 2).astype(np.int32)
+
+        # Dibujo de la circunferencia.
+        cv.polylines(frame, [puntos], True, color, 2)
+
+        # Etiqueta con el valor del radio.
+        cv.putText(
+            frame,
+            f"{etiqueta}={radio:.2f} m",
+            tuple(puntos[0] + np.array([5, -5])),
+            cv.FONT_HERSHEY_SIMPLEX,
+            0.5,
+            color,
+            2
+        )
+
+    def dibujar_radios_repulsion(self, frame, poses, poses_camara):
+        """
+        Dibuja los radios de repulsión sobre el frame:
+
+        - Radio dinámico (naranja): alrededor del protegido (ID 1) y del
+          atacante (ID 2). Es el radio con el que el defensor los repele
+          y depende de la distancia atacante-protegido.
+        - Radio fijo (azul): alrededor del defensor (ID 3). Es el radio
+          con el que el atacante repele al defensor.
+        """
+
+        # ------------------------------------------
+        # RADIO DINÁMICO (defensor -> protegido y atacante)
+        # ------------------------------------------
+        if (self.radio_dinamico is not None
+                and 1 in poses and 2 in poses
+                and 1 in poses_camara and 2 in poses_camara):
+
+            # Distancia atacante-protegido en el sistema del ArUco 0.
+            d_ap = np.hypot(poses[2]["x"] - poses[1]["x"],
+                            poses[2]["y"] - poses[1]["y"])
+
+            # Mismo radio que utiliza el control del defensor.
+            d0 = self.radio_dinamico(d_ap)
+
+            for mid in (1, 2):
+                self._dibujar_circunferencia(
+                    frame, poses_camara, mid, d0,
+                    (0, 165, 255),   # naranja (BGR)
+                    "d0 dinamico")
+
+        # ------------------------------------------
+        # RADIO FIJO (atacante -> defensor)
+        # ------------------------------------------
+        if (self.radio_fijo is not None
+                and 3 in poses and 3 in poses_camara):
+
+            self._dibujar_circunferencia(
+                frame, poses_camara, 3, self.radio_fijo,
+                (255, 0, 0),         # azul (BGR)
+                "d0 fijo")
 
     # ==================================================
     # CIERRE

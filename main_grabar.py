@@ -44,7 +44,10 @@ ARCHIVO_VIDEO = time.strftime("grabacion_%Y%m%d_%H%M%S.mp4")
 FPS_VIDEO = 30               # ajustar a los FPS reales que imprime el programa al terminar
 # --------------------------------------
 
-vision = Vision()
+#vision = Vision()
+vision = Vision(
+    radio_dinamico=defensor.radio_repulsion_dinamico,
+    radio_fijo=atacante.dist_repulsion)
 
 # ArUco 0 = referencia
 # ArUco 1 = robot protegido

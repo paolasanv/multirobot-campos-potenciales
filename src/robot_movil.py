@@ -24,6 +24,10 @@ class Robot:
         self.dist_seguridad = 0.55
         self.dist_repulsion = 0.55
 
+        # Fracción de la distancia atacante-protegido usada como radio
+        # de repulsión dinámico del defensor
+        self.factor_radio_dinamico = 0.4
+
         self.port = UDP_PORT
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
@@ -219,11 +223,21 @@ class Robot:
     # ======================================================
     # DEFENSOR: meta = punto medio, obstáculos = protegido y atacante
     # ======================================================
+    def radio_repulsion_dinamico(self, d_ap):
+        """
+        Radio de repulsión dinámico del defensor.
+
+        La meta (punto medio) está a d_ap/2 del protegido y del atacante,
+        por lo que el radio debe ser menor que eso para que la meta quede
+        fuera de ambos radios de repulsión.
+        """
+        return min(self.dist_repulsion, self.factor_radio_dinamico * d_ap)
+
     def control_potencial_defensor(self, xr, yr, theta_r,
                                    objetivo_x, objetivo_y,
                                    protegido_x, protegido_y,
                                    atacante_x, atacante_y,
-                                   kr, krep, k_tang=0.6, tol_meta=0.05):
+                                   kr, krep, k_tang=0.6, tol_meta=0.05): #k_tang 0.6
 
         # 1) Campo atractivo hacia el punto medio
         dx_obj = objetivo_x - xr
@@ -242,7 +256,7 @@ class Robot:
         # 2) Radio de repulsión dinámico: la meta (a d_ap/2 de cada uno)
         #    debe quedar fuera de ambos radios de repulsión
         d_ap = np.hypot(atacante_x - protegido_x, atacante_y - protegido_y)
-        d0 = min(self.dist_repulsion, 0.4 * d_ap)
+        d0 = self.radio_repulsion_dinamico(d_ap)
 
         f_px, f_py = self._repulsion(xr, yr, protegido_x, protegido_y,
                                      d0, krep, gx, gy, k_tang)
