@@ -29,7 +29,12 @@ class RegistroCSV:
         "v_atac", "w_atac", "vr_atac", "vl_atac",
         # órdenes defensor
         "v_def", "w_def", "vr_def", "vl_def",
+        # alcances del atacante
+        "en_contacto", "evento_alcance", "n_alcances",
     ]
+
+    # Margen para volver a "armar" la detección (histéresis), en metros
+    MARGEN_HISTERESIS = 0.05
 
     def __init__(self, carpeta="datos", prefijo="corrida"):
         os.makedirs(carpeta, exist_ok=True)
@@ -43,6 +48,10 @@ class RegistroCSV:
         self.t0 = time.time()
         self._filas = 0
 
+        # Conteo de alcances del atacante al protegido
+        self.n_alcances = 0
+        self.en_contacto = False
+
     def _escribir(self, fila):
         fila["t"] = round(time.time() - self.t0, 4)
         self.writer.writerow({c: fila.get(c, "") for c in self.COLUMNAS})
@@ -54,9 +63,10 @@ class RegistroCSV:
     def registrar_control(self, p_prot, p_atac, p_def, objetivo,
                           cmd_atac, cmd_def, dist_seg_atac, enviado):
         """
-        p_*      : dict con x, y, theta
-        objetivo : (x, y) punto medio atacante-protegido
-        cmd_*    : (v, w, vr, vl)
+        p_*           : dict con x, y, theta
+        objetivo      : (x, y) punto medio atacante-protegido
+        cmd_*         : (v, w, vr, vl)
+        dist_seg_atac : distancia de seguridad del atacante (atacante.dist_seguridad)
         """
         x_obj, y_obj = objetivo
 
@@ -70,6 +80,17 @@ class RegistroCSV:
         dya = p_prot["y"] - p_atac["y"]
         d_ap = np.hypot(dxa, dya)
         err_atac_theta = _wrap(np.arctan2(dya, dxa) - p_atac["theta"])
+
+        # --- Detección de alcance (flanco de subida con histéresis) ---
+        evento_alcance = 0
+        if not self.en_contacto and d_ap < dist_seg_atac:
+            # Empieza la repulsión: el atacante alcanzó al protegido
+            self.en_contacto = True
+            self.n_alcances += 1
+            evento_alcance = 1
+        elif self.en_contacto and d_ap > dist_seg_atac + self.MARGEN_HISTERESIS:
+            # Ya se alejó lo suficiente: se rearma la detección
+            self.en_contacto = False
 
         fila = {
             "estado": "control", "enviado": int(enviado),
@@ -87,14 +108,19 @@ class RegistroCSV:
             "vr_atac": cmd_atac[2], "vl_atac": cmd_atac[3],
             "v_def": cmd_def[0], "w_def": cmd_def[1],
             "vr_def": cmd_def[2], "vl_def": cmd_def[3],
+            "en_contacto": int(self.en_contacto),
+            "evento_alcance": evento_alcance,
+            "n_alcances": self.n_alcances,
         }
         self._escribir(fila)
 
     def registrar_perdida(self):
-        """Falta algún ArUco: se registra solo el tiempo y el estado."""
-        self._escribir({"estado": "perdido", "enviado": 0})
+        """Falta algún ArUco: se registra solo el tiempo, el estado y el conteo."""
+        self._escribir({"estado": "perdido", "enviado": 0,
+                        "n_alcances": self.n_alcances})
 
     def cerrar(self):
         self.archivo.flush()
         self.archivo.close()
         print(f"Datos guardados en: {self.ruta}")
+        print(f"Alcances del atacante: {self.n_alcances}")

@@ -18,7 +18,7 @@ class Robot:
         self.kv = kv
         self.kw = kw
 
-        self.v_max = 3
+        self.v_max = 1
         self.w_max = 1
 
         self.dist_seguridad = 0.55

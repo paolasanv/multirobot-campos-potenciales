@@ -8,31 +8,29 @@ from src.vision import Vision
 
 #direcciones IP = 192.168.0.108 (caiman verde y blanco), 192.168.0.100 (caimanes amarillos)
 
-# ----- protegido -----
-# Robot von ArUco 1 (protegido)
-#protegido = Robot("192.168.0.102", 0, 0)  # No aplica campos potenciales ni PID
-
-PROTEGIDO_VEL_LIN = 0.05
-PROTEGIDO_VEL_ANG = 0
-# ----------------------
-
 # ----- atacante -----
 # Robot con ArUco 2 (atacante)
-atacante = Robot("192.168.0.100", 1, 1) #kv, kw
+#atacante = Robot("192.168.0.100", 1, 1) #kv, kw
+atacante = Robot("192.168.0.100", 0.5, 1)   # kv, kw
+atacante.dist_seguridad = 0.9    # distancia atacante-protegido
+atacante.dist_repulsion = 0.45   # repulsión sobre el defensor (círculo azul)
 # ---------------------
 
 # ----- defensor -----
 # Robot con ArUco 3 (defensor)
-defensor = Robot("192.168.0.108", 1, 1) #kv, kw
+#defensor = Robot("192.168.0.108", 1, 1) #kv, kw
+defensor = Robot("192.168.0.108", 1, 1)
+defensor.dist_repulsion = 0.45   # tope del radio dinámico
+defensor.factor_radio_dinamico = 0.45
 # ---------------------
 
 # ----- parámetros de control -----
-K_R_ATACANTE = 0.5           # saturación del error de distancia (atracción)
-K_REP_ATACANTE = 0.7         # retroceso al invadir la distancia de seguridad del protegido
-K_REP_OBST_ATACANTE = 0.7    # repulsión del defensor (obstáculo del atacante)
+K_R_ATACANTE = 0.4           # saturación del error de distancia (atracción)
+K_REP_ATACANTE = 0.3         # retroceso al invadir la distancia de seguridad del protegido
+K_REP_OBST_ATACANTE = 1.5    # repulsión del defensor (obstáculo del atacante)
 
-K_R_DEFENSOR = 0.5           # atracción al punto medio
-K_REP_DEFENSOR = 0.7         # repulsión de protegido y atacante
+K_R_DEFENSOR = 0.4           # atracción al punto medio
+K_REP_DEFENSOR = 1         # repulsión de protegido y atacante
 
 # Si algún ArUco no se ve durante más de este tiempo, se detienen los robots
 TIMEOUT_MARCADORES = 0.3     # segundos

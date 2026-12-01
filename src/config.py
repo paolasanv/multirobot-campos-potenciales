@@ -21,8 +21,8 @@ L = 0.20          # Distancia entre ruedas [m]
 # VELOCIDADES MÁXIMAS
 # ======================================================
 
-V_MAX = 3.0       # Velocidad lineal máxima [m/s]
-W_MAX = 1.0       # Velocidad angular máxima [rad/s]
+V_MAX = 1.8       # Velocidad lineal máxima [m/s]
+W_MAX = 1.8       # Velocidad angular máxima [rad/s]
 
 
 # ======================================================
