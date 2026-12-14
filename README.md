@@ -13,6 +13,10 @@ Un **atacante** persigue a un **protegido**, y un **defensor** debe interponerse
 | 3 | Defensor | Punto medio del vector atacante → protegido | Atacante y protegido |
  
 La posición de cada agente se obtiene con una cámara que detecta marcadores **ArUco** y estima su pose.
+
+<p align="center">
+  <img src="videos/ejemplo.png" width="500">
+</p>
  
 <!--
 ## Cómo funciona
